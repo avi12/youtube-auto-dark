@@ -1,4 +1,5 @@
 {
   "extends": ["lint-config/stylelint"],
-  "allowEmptyInput": true
+  "allowEmptyInput": true,
+  "ignoreFiles": ["user-profiles/**"]
 }

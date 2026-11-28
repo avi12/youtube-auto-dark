@@ -1,0 +1,13 @@
+# The shared dev server's settings (ext-dev-server); everything else keeps its default
+start-url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+output-template = "{browser}-mv3-dev"
+
+# The page scripts never remove what they register, so the server releases each old copy
+[swap]
+track-main-world = true
+injected-scripts = ["youtube-page.js"]
+
+[[swap.replay-events]]
+script = "content-scripts/document-worker.js"
+target = "document"
+type = "yt-navigate-finish"

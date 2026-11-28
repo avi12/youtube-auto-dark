@@ -18,15 +18,5 @@
       }
     ]
   },
-  "ignorePatterns": [
-    "node_modules/**",
-    ".output/**",
-    ".wxt/**",
-    "build/**",
-    "user-profiles/**",
-    "patches/**",
-    "dev-server/target/**",
-    "tools/target/**",
-    ".chrome-for-testing/**"
-  ]
+  "ignorePatterns": ["node_modules/**", ".output/**", ".wxt/**", "build/**", "user-profiles/**", "patches/**"]
 }
