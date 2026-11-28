@@ -45,7 +45,7 @@
     "@types/node": "^26.6.10",
     "eslint": "^10.15.0",
     "eslint-plugin-svelte": "3.24.1",
-    "ext-dev-server": "github:avi12/ext-dev-server#v0.2.0",
+    "ext-dev-server": "github:avi12/ext-dev-server#v0.2.1",
     "fallow": "3.48.0",
     "lint-config": "github:avi12/lint-config#v0.13.1",
     "oxfmt": "^0.80.0",
