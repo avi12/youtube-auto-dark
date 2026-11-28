@@ -23,20 +23,19 @@ Requires [Bun](https://bun.com) 1.4.5 and, for the dev server, [Rust](https://ru
 
 ```sh
 bun install
-bun run dev           # Chrome for Testing, with live reload of the extension and open YouTube tabs
-bun run dev:firefox   # the installed Firefox
+bun run dev           # Chrome, hot swapping each rebuild into the open YouTube tabs
+bun run dev:opera     # the same in Opera
+bun run dev:firefox   # the same in Firefox
 bun run build         # production build in build/ (build:firefox, build:opera for the others)
 bun run zip           # store package and source archive (zip:firefox, zip:opera for the others)
 ```
 
 Before sending a change, `bun run lint`, `bun run compile`, `bun run test` and `bunx fallow dead-code --root .` must all
-report no findings. A change to the dev server also needs `cargo clippy --all-targets` and `cargo test` to pass in
-`dev-server/` and `tools/`.
+report no findings.
 
-The dev server is two Rust crates: [dev-server](dev-server) (file watching, the rebuild loop and the browser
-protocols) and [tools](tools) (building, browser profiles and launching). The first `bun run dev` downloads Chrome for
-Testing into `.chrome-for-testing/`, since branded Chrome no longer sideloads from the command line. Its profile is
-`user-profiles/chrome-for-testing`; sign in to YouTube there once if you need a signed-in session.
+The dev server is [ext-dev-server](https://github.com/avi12/ext-dev-server), pinned in `package.json` and configured
+in `devserver.toml`; the first `bun run dev` compiles it. It runs the extension in a muted copy of your browser
+profile under `user-profiles/`, so sign in to YouTube there once if you need a signed-in session.
 
 ## License
 
