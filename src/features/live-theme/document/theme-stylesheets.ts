@@ -66,9 +66,12 @@ export function createThemeStylesheets({ elServed, serverTheme }: { elServed: HT
     /** Shows `theme`'s stylesheet, if loaded; whether the stylesheet applying is `theme`'s own */
     show(theme: Theme) {
       const isServerTheme = theme === serverTheme;
-      const isOtherShown = !isServerTheme && Boolean(elOther?.sheet);
-      if (elOther) {
-        elOther.media = isOtherShown ? ALL_MEDIA : NO_MEDIA;
+      const otherSheet = elOther?.sheet;
+      const isOtherShown = !isServerTheme && Boolean(otherSheet);
+      // The loaded sheet's own media list, not the link's attribute: Firefox loads the sheet again when that changes, and
+      // until then no stylesheet applies
+      if (otherSheet) {
+        otherSheet.media.mediaText = isOtherShown ? ALL_MEDIA : NO_MEDIA;
       }
 
       if (elServed.sheet) {
