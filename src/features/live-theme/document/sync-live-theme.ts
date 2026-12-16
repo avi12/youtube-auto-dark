@@ -2,6 +2,7 @@ import { withColorTransitionsFinished } from "@/features/live-theme/document/fin
 import { readIslandTokens } from "@/features/live-theme/document/island-tokens";
 import { replayHover } from "@/features/live-theme/document/replay-hover";
 import { readRenderedTheme, writeThemeAttributes } from "@/features/live-theme/document/theme-attributes";
+import { exchangeThemeBundles } from "@/features/live-theme/document/theme-bundle-exchange";
 import { isDeviceThemeChosen } from "@/features/live-theme/prefs/theme-preference";
 import { extensionMessenger, MessageType, pageMessenger } from "@/lib/messaging/messaging";
 import { Theme } from "@/lib/theme/theme";
@@ -16,7 +17,26 @@ async function syncLiveTheme() {
   // Resolves once the page script has run, so it is listening before the first switch is sent
   await extensionMessenger.sendMessage(MessageType.INJECT_PAGE_SCRIPT);
   const systemDarkQuery = matchMedia("(prefers-color-scheme: dark)");
-  const islandTokens = readIslandTokens();
+  const { tokens: islandTokens, islandSheet } = readIslandTokens();
+  const otherBundle = await exchangeThemeBundles({
+    serverTheme,
+    islandSheet,
+    serverIslandTokens: islandTokens[serverTheme]
+  });
+
+  /** Shows `theme`'s stylesheet and island attributes */
+  function writeThemeStyles(theme: Theme) {
+    writeThemeAttributes({
+      theme,
+      isThemeStylesheet: otherBundle?.stylesheets.show(theme) ?? theme === serverTheme
+    });
+  }
+
+  otherBundle?.stylesheets.loaded
+    .then(() => {
+      writeThemeStyles(readRenderedTheme());
+    })
+    .catch(console.error);
 
   async function syncTheme() {
     const theme = systemDarkQuery.matches ? Theme.DARK : Theme.LIGHT;
@@ -26,14 +46,16 @@ async function syncLiveTheme() {
     }
 
     // Every step runs in this task (the page script's through a synchronous event), so the switch paints as one frame
+    const isServerTheme = theme === serverTheme;
     await withColorTransitionsFinished(async () => {
-      writeThemeAttributes(theme);
+      writeThemeStyles(theme);
       // Hover colors are computed from the theme attributes alone
       replayHover();
       await pageMessenger.sendMessage(MessageType.APPLY_THEME, {
         theme,
-        isServerTheme: theme === serverTheme,
-        islandTokens: islandTokens[theme]
+        isServerTheme,
+        islandTokens: islandTokens[theme],
+        tableColors: isServerTheme ? undefined : otherBundle?.tableColors
       });
     });
   }

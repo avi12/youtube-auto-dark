@@ -12,13 +12,17 @@ export function readRenderedTheme() {
 
 /**
  * The server ships `:root` tokens for the theme it rendered, plus `[dark]` and `[light]` rules meant for islands. On
- * `<html>` the island re-points the tokens that variables declared there (live chat's `html[dark]` ones) resolve from,
- * but a few `:root:root` tokens outrank it, so `<body>` - which every visible surface lives under - carries it too
+ * `<html>` the island re-points the tokens that variables declared there (live chat's `html[dark]` ones) resolve from.
+ * The stylesheet's few `:root:root` tokens outrank it there, so while they are the other theme's (`isThemeStylesheet`
+ * false: the page shows the theme the server did not render, and YouTube's stylesheet for it has not loaded), `<body>`,
+ * which every visible surface lives under, carries the island too; otherwise it carries none, as on a page served in
+ * the theme
  */
-export function writeThemeAttributes(theme: Theme) {
+export function writeThemeAttributes({ theme, isThemeStylesheet }: { theme: Theme; isThemeStylesheet: boolean }) {
   const isDark = theme === Theme.DARK;
-  for (const elRoot of [document.documentElement, document.body]) {
-    elRoot.toggleAttribute(ThemeAttribute.DARK, isDark);
-    elRoot.toggleAttribute(ThemeAttribute.LIGHT, !isDark);
-  }
+  const { documentElement: elHtml, body: elBody } = document;
+  elHtml.toggleAttribute(ThemeAttribute.DARK, isDark);
+  elHtml.toggleAttribute(ThemeAttribute.LIGHT, !isDark);
+  elBody.toggleAttribute(ThemeAttribute.DARK, isDark && !isThemeStylesheet);
+  elBody.toggleAttribute(ThemeAttribute.LIGHT, !isDark && !isThemeStylesheet);
 }

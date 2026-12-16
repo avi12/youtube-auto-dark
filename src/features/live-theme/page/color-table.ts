@@ -1,3 +1,4 @@
+import { type ThemeChange } from "@/lib/theme/theme-change";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
 
@@ -85,30 +86,43 @@ function toTableColors(islandTokens: Record<string, string>) {
 /**
  * Components that resolve a `colorToken` in their data (a channel header's metadata row) do it in JS, from a color
  * table baked into the bundle the server sent for the page's theme: there is one bundle per theme, and nothing changes
- * the table after load. Its own override setter takes the colors the page stylesheet declares for the new theme, and
- * the server theme's own colors, remembered before the first override, are put back on the way back to it
+ * the table after load. Its own override setter takes the new theme's colors: those a page served in that theme
+ * resolved, when one was recorded, else those the page stylesheet declares for it, which lack the few the bundle
+ * overrides. The server theme's own colors, read before the first override, are put back on the way back to it
  */
 export function createColorTable() {
   const colorTable = findColorTable();
   const serverColors: Record<string, string> = {};
 
+  /** The colors the table resolves for the server's theme, of the color tokens among `islandTokens` */
+  function readServerColors(islandTokens: Record<string, string>) {
+    if (!colorTable) {
+      return serverColors;
+    }
+
+    for (const key of Object.keys(toTableColors(islandTokens))) {
+      const serverColor = colorTable.resolve(key);
+      const isFirstSeen = !(key in serverColors) && typeof serverColor === "string";
+      if (isFirstSeen) {
+        serverColors[key] = serverColor;
+      }
+    }
+    return serverColors;
+  }
+
   return {
-    apply({ islandTokens, isServerTheme }: { islandTokens: Record<string, string>; isServerTheme: boolean }) {
+    readServerColors,
+    apply({ islandTokens, isServerTheme, tableColors }: Omit<ThemeChange, "theme">) {
       if (!colorTable) {
         return;
       }
 
-      const themeColors = toTableColors(islandTokens);
-      for (const key of Object.keys(themeColors)) {
-        const serverColor = colorTable.resolve(key);
-        const isFirstSeen = !(key in serverColors) && typeof serverColor === "string";
-        if (isFirstSeen) {
-          serverColors[key] = serverColor;
-        }
-      }
+      readServerColors(islandTokens);
       // Only colors the bundle's table holds: one it lacks is resolved by no component
-      const tableColors = Object.fromEntries(Object.entries(themeColors).filter(([key]) => key in serverColors));
-      colorTable.override(isServerTheme ? serverColors : tableColors);
+      const islandColors = Object.fromEntries(
+        Object.entries(toTableColors(islandTokens)).filter(([key]) => key in serverColors)
+      );
+      colorTable.override(isServerTheme ? serverColors : (tableColors ?? islandColors));
     }
   };
 }

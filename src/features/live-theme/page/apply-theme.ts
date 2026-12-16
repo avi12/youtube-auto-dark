@@ -20,7 +20,7 @@ import { type ThemeChange } from "@/lib/theme/theme-change";
  * and text colored for the old theme, then panel content the server baked for it
  */
 export function applyTheme({
-  change: { theme, isServerTheme, islandTokens },
+  change: { theme, isServerTheme, islandTokens, tableColors },
   colorTable,
   themedComponents,
   colorPairs,
@@ -42,7 +42,8 @@ export function applyTheme({
   // Before any component renders again, so the colors it resolves in JS are the new theme's
   colorTable.apply({
     islandTokens,
-    isServerTheme
+    isServerTheme,
+    tableColors
   });
   repaintColorPalettes();
   // Text and themed data render through one path, in one batch
