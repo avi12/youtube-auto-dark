@@ -3,7 +3,7 @@
   "extends": ["./node_modules/lint-config/packages/fallow-config/fallow.json"],
   "entry": ["src/entrypoints/*/index.html"],
   "ignoreUnresolvedImports": ["#imports"],
-  "ignoreDependencies": ["lint-config", "stylelint-config-ccb", "typescript-eslint", "globals"],
+  "ignoreDependencies": ["@ast-grep/cli", "ext-dev-server"],
   "health": {
     "maxCognitive": 30,
     "maxCrap": 10000
