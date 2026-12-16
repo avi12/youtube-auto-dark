@@ -1,6 +1,6 @@
 {
   "name": "youtube-auto-dark",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Makes YouTube's \"Use device theme\" switch live the moment your system goes light or dark",
   "homepage": "https://github.com/avi12/youtube-auto-dark",
