@@ -4,8 +4,15 @@ import { Theme } from "@/lib/theme/theme";
 const CUSTOM_PROPERTY_PREFIX = "--";
 
 /** YouTube's token islands, which its page stylesheet ships for both themes */
-function islandSelectorOf(theme: Theme) {
-  return theme === Theme.DARK ? "[dark]" : "[light]";
+const ISLAND_SELECTORS = {
+  [Theme.DARK]: "[dark]",
+  [Theme.LIGHT]: "[light]"
+} as const satisfies Record<Theme, string>;
+
+/** The theme whose island `rule` declares: its selector alone (`[dark]`) or as one of a list (`[dark], html[dark]`) */
+function readIslandTheme({ selectorText }: CSSStyleRule) {
+  const selectors = selectorText.split(",").map(selector => selector.trim());
+  return Object.values(Theme).find(theme => selectors.includes(ISLAND_SELECTORS[theme]));
 }
 
 /** A cross-origin stylesheet (the player's, an ad's) refuses reads; it holds no island either */
@@ -17,47 +24,51 @@ function readRules(sheet: CSSStyleSheet) {
   }
 }
 
-function collectIslandTokens({
-  rules,
-  selector,
-  tokens
-}: {
-  rules: CSSRule[];
-  selector: string;
-  tokens: Map<string, string>;
-}) {
+function collectIslandTokens({ rules, tokens }: { rules: CSSRule[]; tokens: Record<Theme, Map<string, string>> }) {
   for (const rule of rules) {
     // Not exclusive: where CSS nesting makes every style rule a grouping rule too (Firefox), it is read as both
     if (isCssGroupingRule(rule)) {
       collectIslandTokens({
         rules: [...rule.cssRules],
-        selector,
         tokens
       });
     }
 
-    const isIsland = isCssStyleRule(rule) && rule.selectorText.trim() === selector;
-    if (!isIsland) {
+    if (!isCssStyleRule(rule)) {
+      continue;
+    }
+
+    const theme = readIslandTheme(rule);
+    if (!theme) {
       continue;
     }
 
     for (const name of rule.style) {
       if (name.startsWith(CUSTOM_PROPERTY_PREFIX)) {
-        tokens.set(name, rule.style.getPropertyValue(name).trim());
+        tokens[theme].set(name, rule.style.getPropertyValue(name).trim());
       }
     }
   }
 }
 
-/** Reads, never writes: the `--t…` token values YouTube's own page stylesheet declares for `theme` */
-export function readIslandTokens(theme: Theme) {
-  const tokens = new Map<string, string>();
+/**
+ * Reads, never writes: the token values YouTube's own page stylesheet declares for each theme (its hashed `--t…` tokens,
+ * the `--yt-sys-color-baseline--…` colors). Walking every rule takes tens of milliseconds, so it runs once, before any
+ * switch, for both themes at a time: the islands are in the page stylesheet, loaded before YouTube's first rendered page
+ */
+export function readIslandTokens() {
+  const tokens = {
+    [Theme.DARK]: new Map<string, string>(),
+    [Theme.LIGHT]: new Map<string, string>()
+  } as const satisfies Record<Theme, Map<string, string>>;
   for (const sheet of document.styleSheets) {
     collectIslandTokens({
       rules: readRules(sheet),
-      selector: islandSelectorOf(theme),
       tokens
     });
   }
-  return Object.fromEntries(tokens);
+  return {
+    [Theme.DARK]: Object.fromEntries(tokens[Theme.DARK]),
+    [Theme.LIGHT]: Object.fromEntries(tokens[Theme.LIGHT])
+  } as const satisfies Record<Theme, Record<string, string>>;
 }

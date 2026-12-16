@@ -5,7 +5,6 @@ import { readRenderedTheme, writeThemeAttributes } from "@/features/live-theme/d
 import { isDeviceThemeChosen } from "@/features/live-theme/prefs/theme-preference";
 import { extensionMessenger, MessageType, pageMessenger } from "@/lib/messaging/messaging";
 import { Theme } from "@/lib/theme/theme";
-import { LIVE_CHAT_IFRAME_SELECTOR } from "@/lib/youtube/site";
 
 /**
  * Makes YouTube's "Use device theme" live. YouTube only records a device-theme change in its PREF cookie, so the next
@@ -17,6 +16,7 @@ async function syncLiveTheme() {
   // Resolves once the page script has run, so it is listening before the first switch is sent
   await extensionMessenger.sendMessage(MessageType.INJECT_PAGE_SCRIPT);
   const systemDarkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const islandTokens = readIslandTokens();
 
   async function syncTheme() {
     const theme = systemDarkQuery.matches ? Theme.DARK : Theme.LIGHT;
@@ -30,12 +30,10 @@ async function syncLiveTheme() {
       writeThemeAttributes(theme);
       // Hover colors are computed from the theme attributes alone
       replayHover();
-      // Reading the tokens walks every stylesheet's rules, which only an open chat is worth
-      const hasLiveChat = Boolean(document.querySelector(LIVE_CHAT_IFRAME_SELECTOR));
       await pageMessenger.sendMessage(MessageType.APPLY_THEME, {
         theme,
         isServerTheme: theme === serverTheme,
-        chatTokens: hasLiveChat ? readIslandTokens(theme) : undefined
+        islandTokens: islandTokens[theme]
       });
     });
   }

@@ -1,5 +1,6 @@
 import { readAttributedStringUpdates } from "@/features/live-theme/page/attributed-text/attributed-string-updates";
 import { type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
+import { type ColorTable } from "@/features/live-theme/page/color-table";
 import { syncCachedThemeProperties } from "@/features/live-theme/page/components/cached-theme-properties";
 import { syncCinematics } from "@/features/live-theme/page/components/cinematics";
 import { repaintColorPalettes } from "@/features/live-theme/page/components/color-palettes";
@@ -10,6 +11,7 @@ import { refetchPanelSections } from "@/features/live-theme/page/section-refetch
 import { rerenderSignalComponents } from "@/features/live-theme/page/signal-host";
 import { runThemeActions } from "@/features/live-theme/page/theme-toggled-action";
 import { Theme } from "@/lib/theme/theme";
+import { type ThemeChange } from "@/lib/theme/theme-change";
 
 /**
  * Re-themes the loaded page the way YouTube would if it didn't reload, once the theme attributes every token and
@@ -17,13 +19,13 @@ import { Theme } from "@/lib/theme/theme";
  * and text colored for the old theme, then panel content the server baked for it
  */
 export function applyTheme({
-  theme,
-  chatTokens,
+  change: { theme, isServerTheme, islandTokens },
+  colorTable,
   colorPairs,
   placeholders
 }: {
-  theme: Theme;
-  chatTokens: Record<string, string> | undefined;
+  change: ThemeChange;
+  colorTable: ColorTable;
   colorPairs: ThemeColorPairs;
   placeholders: ContinuationPlaceholders;
 }) {
@@ -33,10 +35,12 @@ export function applyTheme({
   syncCinematics(isDark);
   runThemeActions(isDark);
 
-  if (chatTokens) {
-    rethemeLiveChat(chatTokens);
-  }
-
+  rethemeLiveChat(islandTokens);
+  // Before any component renders again, so the colors it resolves in JS are the new theme's
+  colorTable.apply({
+    islandTokens,
+    isServerTheme
+  });
   repaintColorPalettes();
   rerenderSignalComponents(
     readAttributedStringUpdates({

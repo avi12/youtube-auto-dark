@@ -6,8 +6,8 @@ export const themeChangeSchema = z.object({
   theme: z.enum(Theme),
   /** Whether this is the theme the server rendered the page in, whose late content needs no repair */
   isServerTheme: z.boolean(),
-  /** The `--t…` values the page stylesheet declares for the theme, read only while a live chat is open */
-  chatTokens: z.record(z.string(), z.string()).optional()
+  /** The token values the page stylesheet declares for the theme, by custom property name */
+  islandTokens: z.record(z.string(), z.string())
 });
 
 export type ThemeChange = z.infer<typeof themeChangeSchema>;
