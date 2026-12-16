@@ -1,9 +1,5 @@
-import {
-  findTextHosts,
-  readLearnedAttributedStrings,
-  remapAttributedStrings
-} from "@/features/live-theme/page/attributed-text/attributed-string-host";
-import { hasBakedColor, type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
+import { findTextHosts, readTextUpdates } from "@/features/live-theme/page/attributed-text/attributed-string-host";
+import { type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
 import { rerenderSignalComponents } from "@/features/live-theme/page/signal-host";
 import { isElement } from "@/lib/dom-guards";
 import { type Theme } from "@/lib/theme/theme";
@@ -41,21 +37,11 @@ export function createLateTextRepair() {
   function watch({ theme, colorPairs }: { theme: Theme; colorPairs: ThemeColorPairs }) {
     stop();
     observer = new MutationObserver(records => {
-      const strings = readLearnedAttributedStrings({
+      const updates = readTextUpdates({
         elHosts: collectAttributedStringElements(records),
+        theme,
         colorPairs
-      }).filter(({ data }) =>
-        hasBakedColor({
-          text: data,
-          colorPairs,
-          theme
-        })
-      );
-      const updates = remapAttributedStrings({
-        strings,
-        colorPairs,
-        theme
-      });
+      }).filter(({ isTranslated }) => isTranslated);
       if (updates.length) {
         rerenderSignalComponents(updates);
       }

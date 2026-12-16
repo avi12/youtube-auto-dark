@@ -1,4 +1,4 @@
-import { readAttributedStringUpdates } from "@/features/live-theme/page/attributed-text/attributed-string-updates";
+import { findTextHosts, readTextUpdates } from "@/features/live-theme/page/attributed-text/attributed-string-host";
 import { type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
 import { type ColorTable } from "@/features/live-theme/page/color-table";
 import { syncCachedThemeProperties } from "@/features/live-theme/page/components/cached-theme-properties";
@@ -48,14 +48,15 @@ export function applyTheme({
   });
   repaintColorPalettes();
   // Text and themed data render through one path, in one batch
-  const text = readAttributedStringUpdates({
-    theme,
-    colorPairs
-  });
+  const elTextHosts = findTextHosts(document.body);
   rerenderSignalComponents([
-    ...text.updates,
+    ...readTextUpdates({
+      elHosts: elTextHosts,
+      theme,
+      colorPairs
+    }),
     ...themedComponents.readUpdates({
-      elRendered: text.elHosts,
+      elRendered: elTextHosts,
       newTheme: theme
     })
   ]);

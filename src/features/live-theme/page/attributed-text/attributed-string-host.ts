@@ -3,11 +3,7 @@ import {
   remapBakedColors,
   type ThemeColorPairs
 } from "@/features/live-theme/page/attributed-text/theme-colors";
-import {
-  isSignalComponent,
-  readSignalComponent,
-  type SignalComponentUpdate
-} from "@/features/live-theme/page/signal-host";
+import { isSignalComponent, readSignalComponent } from "@/features/live-theme/page/signal-host";
 import { type Theme } from "@/lib/theme/theme";
 
 /**
@@ -42,12 +38,17 @@ export function findTextHosts(elRoot: Element) {
   return elHosts;
 }
 
-/** Reads every element's attributed string and teaches `colorPairs` the pairs they carry */
-export function readLearnedAttributedStrings({
+/**
+ * Each host's attributed string as an update, with the colors the server baked for the other theme translated to
+ * `theme` (`isTranslated` when it had any); the pairs its color maps carry join `colorPairs` first
+ */
+export function readTextUpdates({
   elHosts,
+  theme,
   colorPairs
 }: {
   elHosts: Iterable<Element>;
+  theme: Theme;
   colorPairs: ThemeColorPairs;
 }) {
   const strings = [...elHosts].map(readSignalComponent).filter(update => update !== undefined);
@@ -55,25 +56,16 @@ export function readLearnedAttributedStrings({
     texts: strings.map(({ data }) => data),
     colorPairs
   });
-  return strings;
-}
-
-/** Each string's update with the colors the server baked for the other theme translated to `theme` */
-export function remapAttributedStrings({
-  strings,
-  colorPairs,
-  theme
-}: {
-  strings: SignalComponentUpdate[];
-  colorPairs: ThemeColorPairs;
-  theme: Theme;
-}) {
-  return strings.map(({ data, setData }) => ({
-    setData,
-    data: remapBakedColors({
+  return strings.map(({ data, setData }) => {
+    const translated = remapBakedColors({
       text: data,
       colorPairs,
       theme
-    })
-  }));
+    });
+    return {
+      setData,
+      data: translated,
+      isTranslated: translated !== data
+    };
+  });
 }
