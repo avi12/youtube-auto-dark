@@ -13,10 +13,10 @@ const CONTENTS_PATH = "data.contents";
 const REFETCH_STAMP = Symbol("youtube-auto-dark.refetch");
 const placeholderItemSchema = z.looseObject({ continuationItemRenderer: continuationItemSchema });
 const pendingRefetches = new WeakMap<Element, Promise<void>>();
-const isStamped = createGuard(z.looseObject({ [REFETCH_STAMP]: z.literal(true) }));
+const isStamped = createGuard(z.object({ [REFETCH_STAMP]: z.literal(true) }));
 const isPlaceholderContainer = createGuard(
-  z.looseObject({
-    data: z.looseObject({ contents: z.array(z.unknown()) }),
+  z.object({
+    data: z.object({ contents: z.array(z.unknown()) }),
     unshift: z.function({
       input: [z.literal(CONTENTS_PATH), placeholderItemSchema],
       output: z.unknown()

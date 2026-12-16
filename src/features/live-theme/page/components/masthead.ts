@@ -5,7 +5,7 @@ import { createGuard, VOID_METHOD_SCHEMA } from "@/lib/zod-guard";
 const MASTHEAD_SELECTOR = "ytd-masthead";
 
 const isMasthead = createGuard(
-  z.looseObject({
+  z.object({
     theater: z.boolean(),
     dark: z.boolean(),
     isDarkThemeForced: z.boolean(),

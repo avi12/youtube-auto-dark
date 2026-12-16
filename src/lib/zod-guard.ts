@@ -2,7 +2,10 @@ import { z } from "@/lib/zod";
 
 /**
  * A type guard from a schema. Page objects (components, controllers, windows) are validated in place and used as
- * they are, since a parsed copy would lose their identity and their methods' `this`
+ * they are, since a parsed copy would lose their identity and their methods' `this`. Their schemas are `z.object`,
+ * never `z.looseObject`: a guard keeps nothing of the parse, and a loose object's catchall reads every key `for...in`
+ * finds, which on an element runs every getter it inherits (`innerHTML` serializes the subtree, `clientWidth` forces a
+ * layout), hundreds of milliseconds across a page
  */
 export function createGuard<Schema extends z.ZodType>(schema: Schema) {
   return (value: unknown): value is z.infer<Schema> => schema.safeParse(value).success;

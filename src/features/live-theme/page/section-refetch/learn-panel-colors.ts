@@ -7,8 +7,8 @@ import { createGuard } from "@/lib/zod-guard";
 
 const INNERTUBE_CONTEXT_KEY = "INNERTUBE_CONTEXT";
 const isYoutubeConfigHost = createGuard(
-  z.looseObject({
-    ytcfg: z.looseObject({
+  z.object({
+    ytcfg: z.object({
       get: z.function({
         input: [z.literal(INNERTUBE_CONTEXT_KEY)],
         output: z.unknown()

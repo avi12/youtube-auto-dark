@@ -16,8 +16,8 @@ const handlerSchema = z.function({
 });
 /** `ytd-app` keeps the app-wide action router: action name -> (registering component -> its bound handler) */
 const isActionRouterOwner = createGuard(
-  z.looseObject({
-    actionRouter_: z.looseObject({
+  z.object({
+    actionRouter_: z.object({
       actionRoutingMap: z.instanceof(Map<ThemeAction, Map<unknown, z.infer<typeof handlerSchema>>>)
     })
   })

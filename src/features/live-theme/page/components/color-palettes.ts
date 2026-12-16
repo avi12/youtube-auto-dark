@@ -8,7 +8,7 @@ import { createGuard, VOID_METHOD_SCHEMA } from "@/lib/zod-guard";
  */
 const PALETTE_HOST_SELECTOR = "[style*='--yt-lightsource-']";
 const isDataChangedOwner = createGuard(
-  z.looseObject({
+  z.object({
     dataChanged: VOID_METHOD_SCHEMA
   })
 );

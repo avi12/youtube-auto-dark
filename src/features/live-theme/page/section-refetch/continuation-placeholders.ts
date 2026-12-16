@@ -8,9 +8,9 @@ const CONTINUATION_SELECTOR = "ytd-continuation-item-renderer";
 const PANEL_SELECTOR = "ytd-engagement-panel-section-list-renderer";
 
 export const continuationItemSchema = z.looseObject({ continuationEndpoint: z.looseObject({}) });
-const isContinuationController = createGuard(z.looseObject({ data: continuationItemSchema }));
+const isContinuationController = createGuard(z.object({ data: continuationItemSchema }));
 
-const isTargetedContainer = createGuard(z.looseObject({ data: z.looseObject({ targetId: z.string() }) }));
+const isTargetedContainer = createGuard(z.object({ data: z.object({ targetId: z.string() }) }));
 
 export type ContinuationPlaceholder = z.infer<typeof continuationItemSchema>;
 

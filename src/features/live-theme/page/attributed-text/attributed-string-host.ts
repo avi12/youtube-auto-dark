@@ -20,14 +20,14 @@ const RENDERED_COLOR_SELECTOR = ":is(yt-attributed-string, .ytAttributedStringHo
  * `rawProps.data` reads their data, `setters.data` sets it
  */
 const isSignalHost = createGuard(
-  z.looseObject({
-    rawProps: z.looseObject({
+  z.object({
+    rawProps: z.object({
       data: z.function({
         input: [],
         output: z.unknown()
       })
     }),
-    setters: z.looseObject({
+    setters: z.object({
       data: z.function({
         input: [textHostDataSchema],
         output: z.void()

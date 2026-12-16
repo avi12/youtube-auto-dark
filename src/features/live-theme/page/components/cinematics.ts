@@ -7,7 +7,7 @@ const CINEMATICS_OWNER_SELECTOR = "ytd-shorts, ytd-watch-flexy, ytd-watch-grid";
 
 /** YouTube's cinematics controller, recognized by shape - the field holding it on its owner is minified */
 const isCinematicsController = createGuard(
-  z.looseObject({
+  z.object({
     isDarkModeEnabled: z.boolean(),
     update: VOID_METHOD_SCHEMA
   })

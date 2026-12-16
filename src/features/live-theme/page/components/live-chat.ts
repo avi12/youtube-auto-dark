@@ -5,8 +5,8 @@ import { createGuard } from "@/lib/zod-guard";
 
 /** The ShadyCSS the chat's own app styles itself through (its `setGlobalDarkTheme` calls `styleSubtree`) */
 const isShadyChatWindow = createGuard(
-  z.looseObject({
-    ShadyCSS: z.looseObject({
+  z.object({
+    ShadyCSS: z.object({
       styleDocument: z.function({
         input: [z.record(z.string(), z.string())],
         output: z.void()
