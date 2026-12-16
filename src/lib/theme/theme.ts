@@ -3,3 +3,8 @@ export enum Theme {
   DARK = "dark",
   LIGHT = "light"
 }
+
+/** The theme a page served in `theme` switches to */
+export function readOppositeTheme(theme: Theme) {
+  return theme === Theme.DARK ? Theme.LIGHT : Theme.DARK;
+}

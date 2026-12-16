@@ -1,4 +1,6 @@
+import { exchangeThemeBundle } from "@/features/live-theme/background/theme-bundles";
 import { extensionMessenger, MessageType } from "@/lib/messaging/messaging";
+import { themeBundleSchema } from "@/lib/theme/theme-bundle";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
 
@@ -28,4 +30,8 @@ export default defineBackground(() => {
       files: [PAGE_SCRIPT_PATH]
     });
   });
+
+  extensionMessenger.onMessage(MessageType.EXCHANGE_THEME_BUNDLE, ({ data }) =>
+    exchangeThemeBundle(themeBundleSchema.parse(data))
+  );
 });
