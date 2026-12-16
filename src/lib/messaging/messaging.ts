@@ -11,22 +11,19 @@ export enum MessageType {
   /** The isolated script asks the background to run the page script in the page's own world (extension messaging) */
   INJECT_PAGE_SCRIPT = "injectPageScript",
   /**
-   * The isolated script asks the page script for the colors its color table resolves for the server's theme (page
-   * messaging)
-   */
-  READ_SERVER_TABLE_COLORS = "readServerTableColors",
-  /**
    * The isolated script records its page's theme bundle and gets the other theme's, when one of the same build was
    * recorded (extension messaging)
    */
-  EXCHANGE_THEME_BUNDLE = "exchangeThemeBundle"
+  EXCHANGE_THEME_BUNDLE = "exchangeThemeBundle",
+  /** The isolated script records a theme bundle it fetched (extension messaging) */
+  RECORD_THEME_BUNDLE = "recordThemeBundle"
 }
 
 interface ProtocolMap {
   [MessageType.APPLY_THEME]: (change: ThemeChange) => void;
   [MessageType.INJECT_PAGE_SCRIPT]: () => void;
-  [MessageType.READ_SERVER_TABLE_COLORS]: (islandTokens: Record<string, string>) => Record<string, string>;
   [MessageType.EXCHANGE_THEME_BUNDLE]: (bundle: ThemeBundle) => ThemeBundle | undefined;
+  [MessageType.RECORD_THEME_BUNDLE]: (bundle: ThemeBundle) => void;
 }
 
 /**

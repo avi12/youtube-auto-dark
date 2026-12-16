@@ -1,20 +1,17 @@
 import { Theme } from "@/lib/theme/theme";
 import { z } from "@/lib/zod";
 
-/** Colors by YouTube's color table keys (`TEXT_PRIMARY`) */
-export const tableColorsSchema = z.record(z.string(), z.string());
-
 /**
- * What the server sends a page for one theme and nothing in the page holds for the other: its stylesheet (one per
- * theme, whose `:root:root` overrides and baked gradients exist only there) and its JS color table's resolved colors.
- * Each page records its own, so a page served in the other theme can switch to them
+ * Where YouTube's stylesheet for one theme is: the server sends one per theme, and the rules only it holds (the
+ * `:root:root` overrides, gradients baked with the theme's background) exist nowhere in a page served in the other. Its
+ * URL is signed, so it is recorded from a page served in the theme or read from one fetched in it
  */
 export const themeBundleSchema = z.object({
   theme: z.enum(Theme),
-  /** The build both belong to: another build's stylesheet styles other markup */
+  /** The build it belongs to: another build's stylesheet styles other markup */
   build: z.string(),
-  stylesheetUrl: z.url(),
-  tableColors: tableColorsSchema
+  /** Absent when a page asked for the theme came back in the other one: it can be fetched only once the device shows it */
+  stylesheetUrl: z.url().optional()
 });
 
 export type ThemeBundle = z.infer<typeof themeBundleSchema>;

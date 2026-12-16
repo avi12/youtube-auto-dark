@@ -23,9 +23,6 @@ export function startThemeListener() {
     }
   });
 
-  pageMessenger.onMessage(MessageType.READ_SERVER_TABLE_COLORS, ({ data }) =>
-    colorTable.readServerColors(themeChangeSchema.shape.islandTokens.parse(data))
-  );
   pageMessenger.onMessage(MessageType.APPLY_THEME, ({ data }) => {
     const change = themeChangeSchema.parse(data);
     const { theme, isServerTheme } = change;

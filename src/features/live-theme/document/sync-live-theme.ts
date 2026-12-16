@@ -1,8 +1,9 @@
 import { withColorTransitionsFinished } from "@/features/live-theme/document/finish-color-transitions";
 import { readIslandTokens } from "@/features/live-theme/document/island-tokens";
+import { prepareThemeStylesheets } from "@/features/live-theme/document/other-theme-stylesheet";
 import { replayHover } from "@/features/live-theme/document/replay-hover";
+import { readResolvedTokens } from "@/features/live-theme/document/resolved-tokens";
 import { readRenderedTheme, writeThemeAttributes } from "@/features/live-theme/document/theme-attributes";
-import { exchangeThemeBundles } from "@/features/live-theme/document/theme-bundle-exchange";
 import { isDeviceThemeChosen } from "@/features/live-theme/prefs/theme-preference";
 import { extensionMessenger, MessageType, pageMessenger } from "@/lib/messaging/messaging";
 import { Theme } from "@/lib/theme/theme";
@@ -18,25 +19,21 @@ async function syncLiveTheme() {
   await extensionMessenger.sendMessage(MessageType.INJECT_PAGE_SCRIPT);
   const systemDarkQuery = matchMedia("(prefers-color-scheme: dark)");
   const { tokens: islandTokens, islandSheet } = readIslandTokens();
-  const otherBundle = await exchangeThemeBundles({
+  const stylesheets = await prepareThemeStylesheets({
     serverTheme,
     islandSheet,
-    serverIslandTokens: islandTokens[serverTheme]
+    onLoad() {
+      writeThemeStyles(readRenderedTheme());
+    }
   });
 
   /** Shows `theme`'s stylesheet and island attributes */
   function writeThemeStyles(theme: Theme) {
     writeThemeAttributes({
       theme,
-      isThemeStylesheet: otherBundle?.stylesheets.show(theme) ?? theme === serverTheme
+      isThemeStylesheet: stylesheets?.show(theme) ?? theme === serverTheme
     });
   }
-
-  otherBundle?.stylesheets.loaded
-    .then(() => {
-      writeThemeStyles(readRenderedTheme());
-    })
-    .catch(console.error);
 
   async function syncTheme() {
     const theme = systemDarkQuery.matches ? Theme.DARK : Theme.LIGHT;
@@ -54,8 +51,7 @@ async function syncLiveTheme() {
       await pageMessenger.sendMessage(MessageType.APPLY_THEME, {
         theme,
         isServerTheme,
-        islandTokens: islandTokens[theme],
-        tableColors: isServerTheme ? undefined : otherBundle?.tableColors
+        tokens: readResolvedTokens(Object.keys(islandTokens[theme]))
       });
     });
   }

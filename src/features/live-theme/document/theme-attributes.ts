@@ -5,9 +5,12 @@ enum ThemeAttribute {
   LIGHT = "light"
 }
 
-/** YouTube renders its theme once per load as `<html dark>`; the app's DARK_THEME_TOKEN reads it from there */
-export function readRenderedTheme() {
-  return document.documentElement.hasAttribute(ThemeAttribute.DARK) ? Theme.DARK : Theme.LIGHT;
+/**
+ * YouTube renders its theme once per load as `<html dark>`; the app's DARK_THEME_TOKEN reads it from there. `elHtml` is
+ * another document's, for a page fetched rather than shown
+ */
+export function readRenderedTheme(elHtml = document.documentElement) {
+  return elHtml.hasAttribute(ThemeAttribute.DARK) ? Theme.DARK : Theme.LIGHT;
 }
 
 /**

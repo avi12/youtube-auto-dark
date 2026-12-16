@@ -27,50 +27,49 @@ export function readServedStylesheet(islandSheet: CSSStyleSheet | undefined) {
 }
 
 /**
- * YouTube's stylesheet for the other theme, recorded on a page served in it, loaded beside the served one ahead of a
- * switch. A switch to the other theme shows it in place of the served one, so its few rules the served one lacks (the
- * `:root:root` overrides, gradients baked with the theme's background) apply as on a page served in it. Until it has
- * loaded, the served one stays; `loaded` settles when it has
+ * YouTube's stylesheet for the other theme, loaded beside the served one ahead of a switch. A switch to the other theme
+ * shows it in place of the served one, so its few rules the served one lacks (the `:root:root` overrides, gradients
+ * baked with the theme's background) apply as on a page served in it. Until it has loaded, the served one stays
  */
-export function createThemeStylesheets({
-  elServed,
-  serverTheme,
-  otherUrl
-}: {
-  elServed: HTMLLinkElement;
-  serverTheme: Theme;
-  otherUrl: string;
-}) {
-  // A copy of this script that ran before (a dev server swap) has added it already
-  const elExisting = [...document.querySelectorAll("link")].find(elLink => elLink.href === otherUrl);
-  const elOther = elExisting ?? document.createElement("link");
-  const loaded = new Promise<void>((resolve, reject) => {
-    if (elOther.sheet) {
-      resolve();
-      return;
-    }
-
-    elOther.addEventListener("load", () => {
-      resolve();
-    });
-    elOther.addEventListener("error", () => {
-      reject(new Error(`YouTube's stylesheet for the other theme did not load: ${otherUrl}`));
-    });
-  });
-  if (!elExisting) {
-    elOther.rel = "stylesheet";
-    elOther.media = NO_MEDIA;
-    elOther.href = otherUrl;
-    elServed.after(elOther);
-  }
+export function createThemeStylesheets({ elServed, serverTheme }: { elServed: HTMLLinkElement; serverTheme: Theme }) {
+  let elOther: HTMLLinkElement | undefined;
 
   return {
-    loaded,
+    /** Loads the other theme's stylesheet from `url`, applying to nothing; settles once it has loaded */
+    async load(url: string) {
+      // A copy of this script that ran before (a dev server swap) has added it already
+      const elExisting = [...document.querySelectorAll("link")].find(elLink => elLink.href === url);
+      const elLink = elExisting ?? document.createElement("link");
+      elOther = elLink;
+
+      if (elLink.sheet) {
+        return;
+      }
+
+      const loaded = new Promise<void>((resolve, reject) => {
+        elLink.addEventListener("load", () => {
+          resolve();
+        });
+        elLink.addEventListener("error", () => {
+          reject(new Error(`YouTube's stylesheet for the other theme did not load: ${url}`));
+        });
+      });
+      if (!elExisting) {
+        elLink.rel = "stylesheet";
+        elLink.media = NO_MEDIA;
+        elLink.href = url;
+        elServed.after(elLink);
+      }
+
+      await loaded;
+    },
     /** Shows `theme`'s stylesheet, if loaded; whether the stylesheet applying is `theme`'s own */
     show(theme: Theme) {
       const isServerTheme = theme === serverTheme;
-      const isOtherShown = !isServerTheme && elOther.sheet !== null;
-      elOther.media = isOtherShown ? ALL_MEDIA : NO_MEDIA;
+      const isOtherShown = !isServerTheme && Boolean(elOther?.sheet);
+      if (elOther) {
+        elOther.media = isOtherShown ? ALL_MEDIA : NO_MEDIA;
+      }
 
       if (elServed.sheet) {
         elServed.sheet.disabled = isOtherShown;
