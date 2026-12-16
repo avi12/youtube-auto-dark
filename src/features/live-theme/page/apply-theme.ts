@@ -15,7 +15,7 @@ import { Theme } from "@/lib/theme/theme";
  * component reads are written: the values components cached from them, YouTube's own theme action, then the palettes
  * and text colored for the old theme, then panel content the server baked for it
  */
-export async function applyTheme({
+export function applyTheme({
   theme,
   chatTokens,
   colorPairs,
@@ -37,7 +37,7 @@ export async function applyTheme({
   }
 
   repaintColorPalettes();
-  await rethemeAttributedStrings({
+  rethemeAttributedStrings({
     theme,
     colorPairs
   });

@@ -114,19 +114,15 @@ export function remapAttributedStrings({
   }));
 }
 
-function nextFrame() {
-  return new Promise(resolve => requestAnimationFrame(resolve));
-}
-
 /**
- * The renderer reads the theme on every render but skips data equal to what it has, so each host renders once
- * without style runs, at any depth, then with its (possibly remapped) data
+ * The renderer reads the theme on every render but compares the style runs below its data with what it last drew, so
+ * each host renders once without style runs, at any depth, then with its (possibly remapped) data. A setter renders
+ * synchronously, so both passes land in the task that switched the theme, before the browser paints
  */
-export async function rerenderAttributedStrings(updates: AttributedStringUpdate[]) {
+export function rerenderAttributedStrings(updates: AttributedStringUpdate[]) {
   for (const { setData, text } of updates) {
     setData(textHostDataSchema.parse(stripStyleRuns(text)));
   }
-  await nextFrame();
   for (const { setData, text } of updates) {
     setData(text);
   }

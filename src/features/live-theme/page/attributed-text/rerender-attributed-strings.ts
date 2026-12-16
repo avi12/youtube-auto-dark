@@ -11,8 +11,8 @@ import { type Theme } from "@/lib/theme/theme";
  * Re-renders every attributed string whose colors were resolved for the old theme, translating colors the server
  * baked into the data; the pairs it learns on the way join `colorPairs`
  */
-export async function rethemeAttributedStrings({ theme, colorPairs }: { theme: Theme; colorPairs: ThemeColorPairs }) {
-  await rerenderAttributedStrings(
+export function rethemeAttributedStrings({ theme, colorPairs }: { theme: Theme; colorPairs: ThemeColorPairs }) {
+  rerenderAttributedStrings(
     remapAttributedStrings({
       strings: readLearnedAttributedStrings({
         elHosts: findTextHosts(document.body),

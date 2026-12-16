@@ -57,7 +57,7 @@ export function createLateTextRepair() {
         theme
       });
       if (updates.length) {
-        rerenderAttributedStrings(updates).catch(console.error);
+        rerenderAttributedStrings(updates);
       }
     });
     observer.observe(document.body, {

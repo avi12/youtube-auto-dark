@@ -1,8 +1,9 @@
+import { withColorTransitionsFinished } from "@/features/live-theme/document/finish-color-transitions";
 import { readIslandTokens } from "@/features/live-theme/document/island-tokens";
 import { replayHover } from "@/features/live-theme/document/replay-hover";
 import { readRenderedTheme, writeThemeAttributes } from "@/features/live-theme/document/theme-attributes";
 import { isDeviceThemeChosen } from "@/features/live-theme/prefs/theme-preference";
-import { extensionMessenger, MessageType, windowMessenger } from "@/lib/messaging/messaging";
+import { extensionMessenger, MessageType, pageMessenger } from "@/lib/messaging/messaging";
 import { Theme } from "@/lib/theme/theme";
 import { LIVE_CHAT_IFRAME_SELECTOR } from "@/lib/youtube/site";
 
@@ -24,15 +25,19 @@ async function syncLiveTheme() {
       return;
     }
 
-    writeThemeAttributes(theme);
-    // Reading the tokens walks every stylesheet's rules, which only an open chat is worth
-    const hasLiveChat = Boolean(document.querySelector(LIVE_CHAT_IFRAME_SELECTOR));
-    await windowMessenger.sendMessage(MessageType.APPLY_THEME, {
-      theme,
-      isServerTheme: theme === serverTheme,
-      chatTokens: hasLiveChat ? readIslandTokens(theme) : undefined
+    // Every step runs in this task (the page script's through a synchronous event), so the switch paints as one frame
+    await withColorTransitionsFinished(async () => {
+      writeThemeAttributes(theme);
+      // Hover colors are computed from the theme attributes alone
+      replayHover();
+      // Reading the tokens walks every stylesheet's rules, which only an open chat is worth
+      const hasLiveChat = Boolean(document.querySelector(LIVE_CHAT_IFRAME_SELECTOR));
+      await pageMessenger.sendMessage(MessageType.APPLY_THEME, {
+        theme,
+        isServerTheme: theme === serverTheme,
+        chatTokens: hasLiveChat ? readIslandTokens(theme) : undefined
+      });
     });
-    replayHover();
   }
 
   systemDarkQuery.addEventListener("change", () => {

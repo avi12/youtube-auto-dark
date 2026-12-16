@@ -3,7 +3,7 @@ import { createLateTextRepair } from "@/features/live-theme/page/attributed-text
 import { createThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
 import { createContinuationPlaceholders } from "@/features/live-theme/page/section-refetch/continuation-placeholders";
 import { learnPanelColors } from "@/features/live-theme/page/section-refetch/learn-panel-colors";
-import { MessageType, windowMessenger } from "@/lib/messaging/messaging";
+import { MessageType, pageMessenger } from "@/lib/messaging/messaging";
 import { themeChangeSchema } from "@/lib/theme/theme-change";
 
 /** The page script: carries each switch the isolated script announces into YouTube's own components */
@@ -19,11 +19,11 @@ export function startThemeListener() {
     }
   });
 
-  windowMessenger.onMessage(MessageType.APPLY_THEME, async ({ data }) => {
+  pageMessenger.onMessage(MessageType.APPLY_THEME, ({ data }) => {
     const { theme, isServerTheme, chatTokens } = themeChangeSchema.parse(data);
     // A repair still aimed at the old theme would translate this switch's own re-renders straight back
     lateTextRepair.stop();
-    await applyTheme({
+    applyTheme({
       theme,
       chatTokens,
       colorPairs,
