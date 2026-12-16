@@ -25,30 +25,22 @@ function openDatabase() {
   return toPromise(request);
 }
 
-/** Runs `use` in a transaction of the store, closing the database after */
-async function withStore<Result>(use: (store: IDBObjectStore) => Promise<Result>) {
+/**
+ * Records `bundle` as the latest of its theme and returns the other theme's, if one of the same build was recorded: a
+ * page's served bundle and one it fetched are recorded alike
+ */
+export async function exchangeThemeBundle(bundle: ThemeBundle) {
   const database = await openDatabase();
   try {
-    return await use(database.transaction(STORE_NAME, "readwrite").objectStore(STORE_NAME));
+    const store = database.transaction(STORE_NAME, "readwrite").objectStore(STORE_NAME);
+    const [otherRecord] = await Promise.all([
+      toPromise(store.get(readOppositeTheme(bundle.theme))),
+      toPromise(store.put(bundle, bundle.theme))
+    ]);
+    const other = themeBundleSchema.safeParse(otherRecord);
+    const isSameBuild = other.success && other.data.build === bundle.build;
+    return isSameBuild ? other.data : undefined;
   } finally {
     database.close();
   }
-}
-
-/** Records the latest bundle of its theme, replacing the one before */
-export async function recordThemeBundle(bundle: ThemeBundle) {
-  await withStore(async store => toPromise(store.put(bundle, bundle.theme)));
-}
-
-/** Records the bundle a page was served and returns the other theme's, if one of the same build was recorded */
-export async function exchangeThemeBundle(servedBundle: ThemeBundle) {
-  return withStore(async store => {
-    const [otherRecord] = await Promise.all([
-      toPromise(store.get(readOppositeTheme(servedBundle.theme))),
-      toPromise(store.put(servedBundle, servedBundle.theme))
-    ]);
-    const other = themeBundleSchema.safeParse(otherRecord);
-    const isSameBuild = other.success && other.data.build === servedBundle.build;
-    return isSameBuild ? other.data : undefined;
-  });
 }

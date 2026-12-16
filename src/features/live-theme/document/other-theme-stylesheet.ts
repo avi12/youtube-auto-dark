@@ -37,22 +37,22 @@ export async function prepareThemeStylesheets({
       build
     });
     if (bundle) {
-      await extensionMessenger.sendMessage(MessageType.RECORD_THEME_BUNDLE, bundle);
+      await extensionMessenger.sendMessage(MessageType.EXCHANGE_THEME_BUNDLE, bundle);
     }
 
     return bundle?.stylesheetUrl;
   }
 
-  function startLoading(readUrl: () => Promise<string | undefined>) {
-    loading = readUrl()
-      .then(async url => {
-        if (!url) {
+  function startLoading(url: Promise<string | undefined>) {
+    loading = url
+      .then(async stylesheetUrl => {
+        if (!stylesheetUrl) {
           // Nothing to load yet: the next switch to the theme fetches again
           loading = undefined;
           return;
         }
 
-        await stylesheets.load(url);
+        await stylesheets.load(stylesheetUrl);
         onLoad();
       })
       .catch((error: unknown) => {
@@ -66,11 +66,9 @@ export async function prepareThemeStylesheets({
     build,
     stylesheetUrl: served.elLink.href
   });
-  if (recorded?.stylesheetUrl) {
-    const { stylesheetUrl } = recorded;
-    startLoading(async () => stylesheetUrl);
-  } else if (!recorded) {
-    startLoading(fetchStylesheetUrl);
+  // A record without a URL is a theme the server would not render on request: it waits for a switch to it
+  if (!recorded || recorded.stylesheetUrl) {
+    startLoading(recorded ? Promise.resolve(recorded.stylesheetUrl) : fetchStylesheetUrl());
   }
 
   return {
@@ -78,7 +76,7 @@ export async function prepareThemeStylesheets({
     show(theme: Theme) {
       const isThemeStylesheet = stylesheets.show(theme);
       if (!isThemeStylesheet && !loading) {
-        startLoading(fetchStylesheetUrl);
+        startLoading(fetchStylesheetUrl());
       }
 
       return isThemeStylesheet;

@@ -1,4 +1,4 @@
-import { exchangeThemeBundle, recordThemeBundle } from "@/features/live-theme/background/theme-bundles";
+import { exchangeThemeBundle } from "@/features/live-theme/background/theme-bundles";
 import { extensionMessenger, MessageType } from "@/lib/messaging/messaging";
 import { themeBundleSchema } from "@/lib/theme/theme-bundle";
 import { z } from "@/lib/zod";
@@ -33,8 +33,5 @@ export default defineBackground(() => {
 
   extensionMessenger.onMessage(MessageType.EXCHANGE_THEME_BUNDLE, ({ data }) =>
     exchangeThemeBundle(themeBundleSchema.parse(data))
-  );
-  extensionMessenger.onMessage(MessageType.RECORD_THEME_BUNDLE, ({ data }) =>
-    recordThemeBundle(themeBundleSchema.parse(data))
   );
 });
