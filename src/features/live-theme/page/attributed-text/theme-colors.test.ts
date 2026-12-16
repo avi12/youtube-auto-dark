@@ -6,7 +6,6 @@ import {
 } from "@/features/live-theme/page/attributed-text/attributed-text-schema";
 import {
   createThemeColorPairs,
-  hasBakedColor,
   learnBakedColorPairs,
   learnThemeColorPairs,
   remapBakedColors
@@ -131,26 +130,21 @@ describe("theme colors", () => {
         }
       ]
     });
-    expect(
-      hasBakedColor({
-        text: byline,
-        colorPairs,
-        theme: Theme.LIGHT
-      })
-    ).toBe(true);
     const remapped = remapBakedColors({
       text: byline,
       colorPairs,
       theme: Theme.LIGHT
     });
+    expect(remapped).not.toBe(byline);
     expect(fontColorsOf(remapped)).toEqual([NEAR_BLACK]);
+    // Translated text has no baked color left, so it is handed back as it is
     expect(
-      hasBakedColor({
+      remapBakedColors({
         text: remapped,
         colorPairs,
         theme: Theme.LIGHT
       })
-    ).toBe(false);
+    ).toBe(remapped);
   });
 });
 

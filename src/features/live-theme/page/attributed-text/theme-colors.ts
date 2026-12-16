@@ -117,15 +117,7 @@ function remapRun({ run, translation }: { run: StyleRun; translation: ReadonlyMa
 }
 
 /** Whether any run, at any depth, carries a color the server baked for the theme other than `theme` */
-export function hasBakedColor({
-  text,
-  colorPairs,
-  theme
-}: {
-  text: TextHostData;
-  colorPairs: ThemeColorPairs;
-  theme: Theme;
-}) {
+function hasBakedColor({ text, colorPairs, theme }: { text: TextHostData; colorPairs: ThemeColorPairs; theme: Theme }) {
   const translation = colorPairs[theme];
   return collectStyleRuns(text).some(
     run =>
