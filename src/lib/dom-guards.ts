@@ -6,3 +6,8 @@ export const isElement = createLazyGuard(() => z.instanceof(Element));
 export const isIframeElement = createLazyGuard(() => z.instanceof(HTMLIFrameElement));
 export const isCssGroupingRule = createLazyGuard(() => z.instanceof(CSSGroupingRule));
 export const isCssStyleRule = createLazyGuard(() => z.instanceof(CSSStyleRule));
+
+/** A custom element's name carries a hyphen; YouTube's components (Polymer and signal ones alike) all are */
+export function isCustomElement(element: Element) {
+  return element.localName.includes("-");
+}

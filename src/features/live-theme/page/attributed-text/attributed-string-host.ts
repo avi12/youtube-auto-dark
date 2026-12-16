@@ -1,40 +1,20 @@
-import { textHostDataSchema } from "@/features/live-theme/page/attributed-text/attributed-text-schema";
-import { stripStyleRuns } from "@/features/live-theme/page/attributed-text/nested-style-runs";
 import {
   learnThemeColorPairs,
   remapBakedColors,
   type ThemeColorPairs
 } from "@/features/live-theme/page/attributed-text/theme-colors";
+import {
+  isSignalComponent,
+  readSignalComponent,
+  type SignalComponentUpdate
+} from "@/features/live-theme/page/signal-host";
 import { type Theme } from "@/lib/theme/theme";
-import { z } from "@/lib/zod";
-import { createGuard } from "@/lib/zod-guard";
 
 /**
  * Attributed text renders each run's resolved color inline, inside `yt-attributed-string` or, where a view model draws
  * its text itself (a channel header's handle), inside a `.ytAttributedStringHost` span
  */
 const RENDERED_COLOR_SELECTOR = ":is(yt-attributed-string, .ytAttributedStringHost) [style*='color']";
-
-/**
- * Text is rendered by signal components behind a wrapper (`yt-attributed-string`, `yt-page-header-renderer`):
- * `rawProps.data` reads their data, `setters.data` sets it
- */
-const isSignalHost = createGuard(
-  z.object({
-    rawProps: z.object({
-      data: z.function({
-        input: [],
-        output: z.unknown()
-      })
-    }),
-    setters: z.object({
-      data: z.function({
-        input: [textHostDataSchema],
-        output: z.void()
-      })
-    })
-  })
-);
 
 /** The nearest component rendering each colored text under `root`, `root` included */
 export function findTextHosts(elRoot: Element) {
@@ -51,7 +31,7 @@ export function findTextHosts(elRoot: Element) {
     while (elAncestor && !elChecked.has(elAncestor)) {
       elChecked.add(elAncestor);
 
-      if (isSignalHost(elAncestor)) {
+      if (isSignalComponent(elAncestor)) {
         elHosts.add(elAncestor);
         break;
       }
@@ -62,22 +42,6 @@ export function findTextHosts(elRoot: Element) {
   return elHosts;
 }
 
-function readAttributedString(elHost: Element) {
-  if (!isSignalHost(elHost)) {
-    return undefined;
-  }
-
-  const parsedText = textHostDataSchema.safeParse(elHost.rawProps.data());
-  return parsedText.success
-    ? {
-        text: parsedText.data,
-        setData: elHost.setters.data
-      }
-    : undefined;
-}
-
-export type AttributedStringUpdate = NonNullable<ReturnType<typeof readAttributedString>>;
-
 /** Reads every element's attributed string and teaches `colorPairs` the pairs they carry */
 export function readLearnedAttributedStrings({
   elHosts,
@@ -86,9 +50,9 @@ export function readLearnedAttributedStrings({
   elHosts: Iterable<Element>;
   colorPairs: ThemeColorPairs;
 }) {
-  const strings = [...elHosts].map(readAttributedString).filter(attributedString => attributedString !== undefined);
+  const strings = [...elHosts].map(readSignalComponent).filter(update => update !== undefined);
   learnThemeColorPairs({
-    texts: strings.map(({ text }) => text),
+    texts: strings.map(({ data }) => data),
     colorPairs
   });
   return strings;
@@ -100,30 +64,16 @@ export function remapAttributedStrings({
   colorPairs,
   theme
 }: {
-  strings: AttributedStringUpdate[];
+  strings: SignalComponentUpdate[];
   colorPairs: ThemeColorPairs;
   theme: Theme;
 }) {
-  return strings.map(({ text, setData }) => ({
+  return strings.map(({ data, setData }) => ({
     setData,
-    text: remapBakedColors({
-      text,
+    data: remapBakedColors({
+      text: data,
       colorPairs,
       theme
     })
   }));
-}
-
-/**
- * The renderer reads the theme on every render but compares the style runs below its data with what it last drew, so
- * each host renders once without style runs, at any depth, then with its (possibly remapped) data. A setter renders
- * synchronously, so both passes land in the task that switched the theme, before the browser paints
- */
-export function rerenderAttributedStrings(updates: AttributedStringUpdate[]) {
-  for (const { setData, text } of updates) {
-    setData(textHostDataSchema.parse(stripStyleRuns(text)));
-  }
-  for (const { setData, text } of updates) {
-    setData(text);
-  }
 }

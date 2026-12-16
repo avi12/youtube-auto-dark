@@ -1,10 +1,10 @@
 import {
   findTextHosts,
   readLearnedAttributedStrings,
-  remapAttributedStrings,
-  rerenderAttributedStrings
+  remapAttributedStrings
 } from "@/features/live-theme/page/attributed-text/attributed-string-host";
 import { hasBakedColor, type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
+import { rerenderSignalComponents } from "@/features/live-theme/page/signal-host";
 import { isElement } from "@/lib/dom-guards";
 import { type Theme } from "@/lib/theme/theme";
 
@@ -44,9 +44,9 @@ export function createLateTextRepair() {
       const strings = readLearnedAttributedStrings({
         elHosts: collectAttributedStringElements(records),
         colorPairs
-      }).filter(({ text }) =>
+      }).filter(({ data }) =>
         hasBakedColor({
-          text,
+          text: data,
           colorPairs,
           theme
         })
@@ -57,7 +57,7 @@ export function createLateTextRepair() {
         theme
       });
       if (updates.length) {
-        rerenderAttributedStrings(updates);
+        rerenderSignalComponents(updates);
       }
     });
     observer.observe(document.body, {

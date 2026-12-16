@@ -1,4 +1,5 @@
 import { readPolymerController } from "@/features/live-theme/page/polymer";
+import { isCustomElement } from "@/lib/dom-guards";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
 
@@ -9,12 +10,11 @@ import { createGuard } from "@/lib/zod-guard";
 const CACHED_THEME_PROPERTIES = ["isDarkTheme", "isDarkTheme_", "isDarkMode", "isDark", "pageDarkTheme"] as const;
 
 const isFlag = createGuard(z.boolean());
-/** Polymer components are custom elements, whose names carry a hyphen: no plain element is worth a controller read */
-const CUSTOM_ELEMENT_NAME_MARK = "-";
 
 export function syncCachedThemeProperties(isDark: boolean) {
   for (const elComponent of document.querySelectorAll("*")) {
-    if (!elComponent.localName.includes(CUSTOM_ELEMENT_NAME_MARK)) {
+    // No plain element is worth a controller read
+    if (!isCustomElement(elComponent)) {
       continue;
     }
 

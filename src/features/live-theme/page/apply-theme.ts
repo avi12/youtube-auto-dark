@@ -1,4 +1,4 @@
-import { rethemeAttributedStrings } from "@/features/live-theme/page/attributed-text/rerender-attributed-strings";
+import { readAttributedStringUpdates } from "@/features/live-theme/page/attributed-text/attributed-string-updates";
 import { type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
 import { syncCachedThemeProperties } from "@/features/live-theme/page/components/cached-theme-properties";
 import { syncCinematics } from "@/features/live-theme/page/components/cinematics";
@@ -7,6 +7,7 @@ import { rethemeLiveChat } from "@/features/live-theme/page/components/live-chat
 import { syncMasthead } from "@/features/live-theme/page/components/masthead";
 import { type ContinuationPlaceholders } from "@/features/live-theme/page/section-refetch/continuation-placeholders";
 import { refetchPanelSections } from "@/features/live-theme/page/section-refetch/refetch-panel-sections";
+import { rerenderSignalComponents } from "@/features/live-theme/page/signal-host";
 import { runThemeActions } from "@/features/live-theme/page/theme-toggled-action";
 import { Theme } from "@/lib/theme/theme";
 
@@ -37,10 +38,12 @@ export function applyTheme({
   }
 
   repaintColorPalettes();
-  rethemeAttributedStrings({
-    theme,
-    colorPairs
-  });
+  rerenderSignalComponents(
+    readAttributedStringUpdates({
+      theme,
+      colorPairs
+    }).updates
+  );
   // A response that never comes must not hold the switch, so this is not awaited
   refetchPanelSections(placeholders).catch(console.error);
 }
