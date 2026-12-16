@@ -1,5 +1,5 @@
 import { isCssGroupingRule, isCssStyleRule } from "@/lib/dom-guards";
-import { Theme } from "@/lib/theme/theme";
+import { createPerTheme, Theme } from "@/lib/theme/theme";
 
 const CUSTOM_PROPERTY_PREFIX = "--";
 
@@ -51,6 +51,10 @@ function collectIslandTokens({ rules, tokens }: { rules: CSSRule[]; tokens: Reco
   }
 }
 
+function countTokens(tokens: Record<Theme, Map<string, string>>) {
+  return Object.values(tokens).reduce((count, themeTokens) => count + themeTokens.size, 0);
+}
+
 /**
  * Reads, never writes: the token values YouTube's own page stylesheet declares for each theme (its hashed `--t…` tokens,
  * the `--yt-sys-color-baseline--…` colors), and that stylesheet, the one the server picked for its theme. Walking every
@@ -58,27 +62,21 @@ function collectIslandTokens({ rules, tokens }: { rules: CSSRule[]; tokens: Reco
  * page stylesheet, loaded before YouTube's first rendered page
  */
 export function readIslandTokens() {
-  const tokens = {
-    [Theme.DARK]: new Map<string, string>(),
-    [Theme.LIGHT]: new Map<string, string>()
-  } as const satisfies Record<Theme, Map<string, string>>;
+  const tokens = createPerTheme(() => new Map<string, string>());
   let islandSheet: CSSStyleSheet | undefined;
   for (const sheet of document.styleSheets) {
-    const tokenCount = tokens[Theme.DARK].size + tokens[Theme.LIGHT].size;
+    const tokenCount = countTokens(tokens);
     collectIslandTokens({
       rules: readRules(sheet),
       tokens
     });
-    const isIslandSheet = !islandSheet && tokens[Theme.DARK].size + tokens[Theme.LIGHT].size > tokenCount;
+    const isIslandSheet = !islandSheet && countTokens(tokens) > tokenCount;
     if (isIslandSheet) {
       islandSheet = sheet;
     }
   }
   return {
-    tokens: {
-      [Theme.DARK]: Object.fromEntries(tokens[Theme.DARK]),
-      [Theme.LIGHT]: Object.fromEntries(tokens[Theme.LIGHT])
-    } as const satisfies Record<Theme, Record<string, string>>,
+    tokens: createPerTheme(theme => Object.fromEntries(tokens[theme])),
     islandSheet
   };
 }

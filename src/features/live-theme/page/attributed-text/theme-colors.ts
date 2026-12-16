@@ -6,7 +6,7 @@ import {
   textHostDataSchema
 } from "@/features/live-theme/page/attributed-text/attributed-text-schema";
 import { collectStyleRuns, mapStyleRuns } from "@/features/live-theme/page/attributed-text/nested-style-runs";
-import { Theme } from "@/lib/theme/theme";
+import { createPerTheme, Theme } from "@/lib/theme/theme";
 
 /**
  * Per target theme, each old-theme color -> its counterpart, as YouTube's own color maps pair them (dark's `#fff` text
@@ -16,10 +16,7 @@ import { Theme } from "@/lib/theme/theme";
 export type ThemeColorPairs = Record<Theme, Map<ArgbColor, ArgbColor>>;
 
 export function createThemeColorPairs() {
-  const colorPairs: ThemeColorPairs = {
-    [Theme.DARK]: new Map(),
-    [Theme.LIGHT]: new Map()
-  };
+  const colorPairs: ThemeColorPairs = createPerTheme(() => new Map());
   return colorPairs;
 }
 

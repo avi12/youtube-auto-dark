@@ -8,3 +8,11 @@ export enum Theme {
 export function readOppositeTheme(theme: Theme) {
   return theme === Theme.DARK ? Theme.LIGHT : Theme.DARK;
 }
+
+/** One value per theme, made by `create`: the one place a record keyed by every theme is spelled out */
+export function createPerTheme<Value>(create: (theme: Theme) => Value) {
+  return {
+    [Theme.DARK]: create(Theme.DARK),
+    [Theme.LIGHT]: create(Theme.LIGHT)
+  } as const satisfies Record<Theme, Value>;
+}
