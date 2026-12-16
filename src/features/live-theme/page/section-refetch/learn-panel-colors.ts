@@ -1,6 +1,9 @@
 import { InterfaceTheme, textHostDataSchema } from "@/features/live-theme/page/attributed-text/attributed-text-schema";
 import { learnBakedColorPairs, type ThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
-import type { PlaceholderTarget } from "@/features/live-theme/page/section-refetch/continuation-placeholders";
+import {
+  continuationItemSchema,
+  type PlaceholderTarget
+} from "@/features/live-theme/page/section-refetch/continuation-placeholders";
 import { waitForResponse } from "@/features/live-theme/page/section-refetch/response-events";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
@@ -17,7 +20,8 @@ const isYoutubeConfigHost = createGuard(
   })
 );
 const requestContextSchema = z.looseObject({ client: z.looseObject({}) });
-const continuationRequestSchema = z.looseObject({
+/** A placeholder whose endpoint carries what its request needs */
+const continuationRequestSchema = continuationItemSchema.extend({
   continuationEndpoint: z.looseObject({
     continuationCommand: z.looseObject({ token: z.string() }),
     commandMetadata: z.looseObject({ webCommandMetadata: z.looseObject({ apiUrl: z.string() }) })
