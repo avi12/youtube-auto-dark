@@ -1,4 +1,4 @@
-import { type ThemeChange } from "@/lib/theme/theme-change";
+import { type ThemeChange, type TokenValues, tokenValuesSchema } from "@/lib/theme/theme-change";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
 
@@ -31,7 +31,7 @@ const isColorResolver = createGuard(
 
 const isOverrideSetter = createGuard(
   z.function({
-    input: [z.record(z.string(), z.string())],
+    input: [tokenValuesSchema],
     output: z.void()
   })
 );
@@ -75,7 +75,7 @@ function findColorTable() {
 }
 
 /** The table's entries for the color tokens among `tokens` */
-function toTableColors(tokens: Record<string, string>) {
+function toTableColors(tokens: TokenValues) {
   return Object.fromEntries(
     Object.entries(tokens)
       .filter(([name]) => name.startsWith(COLOR_TOKEN_PREFIX))
@@ -92,7 +92,7 @@ function toTableColors(tokens: Record<string, string>) {
  */
 export function createColorTable() {
   const colorTable = findColorTable();
-  const serverColors: Record<string, string> = {};
+  const serverColors: TokenValues = {};
 
   return {
     apply({ tokens, isServerTheme }: Omit<ThemeChange, "theme">) {

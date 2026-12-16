@@ -1,4 +1,5 @@
 import { isIframeElement } from "@/lib/dom-guards";
+import { type TokenValues, tokenValuesSchema } from "@/lib/theme/theme-change";
 import { LIVE_CHAT_IFRAME_SELECTOR } from "@/lib/youtube/site";
 import { z } from "@/lib/zod";
 import { createGuard } from "@/lib/zod-guard";
@@ -8,7 +9,7 @@ const isShadyChatWindow = createGuard(
   z.object({
     ShadyCSS: z.object({
       styleDocument: z.function({
-        input: [z.record(z.string(), z.string())],
+        input: [tokenValuesSchema],
         output: z.void()
       })
     })
@@ -20,7 +21,7 @@ const isShadyChatWindow = createGuard(
  * toggles on `yt-live-chat-set-dark-theme` recolors nothing. Its own ShadyCSS takes the token values YouTube's page
  * stylesheet declares for the new theme, and restyles the chat in place
  */
-export function rethemeLiveChat(tokens: Record<string, string>) {
+export function rethemeLiveChat(tokens: TokenValues) {
   for (const elFrame of document.querySelectorAll(LIVE_CHAT_IFRAME_SELECTOR)) {
     const chatWindow = isIframeElement(elFrame) ? elFrame.contentWindow : null;
     if (isShadyChatWindow(chatWindow)) {
