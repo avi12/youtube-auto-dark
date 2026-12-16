@@ -5,6 +5,7 @@ node_modules/
 .svelte-check/
 build/
 user-profiles/
+.chrome-for-testing/
 .dev-logs/
 tmp/
 *.log
