@@ -50,7 +50,13 @@ export function applyTheme({
     theme,
     colorPairs
   });
-  rerenderSignalComponents([...text.updates, ...themedComponents.readUpdates(text.elHosts)]);
+  rerenderSignalComponents([
+    ...text.updates,
+    ...themedComponents.readUpdates({
+      elRendered: text.elHosts,
+      newTheme: theme
+    })
+  ]);
   // A response that never comes must not hold the switch, so this is not awaited
   refetchPanelSections(placeholders).catch(console.error);
 }

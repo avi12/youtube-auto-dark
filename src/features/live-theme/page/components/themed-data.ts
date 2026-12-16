@@ -1,118 +1,168 @@
+import { textHostDataSchema } from "@/features/live-theme/page/attributed-text/attributed-text-schema";
 import {
   isSignalComponent,
   readSignalComponent,
   rerenderSignalComponents,
   type SignalComponentUpdate
 } from "@/features/live-theme/page/signal-host";
-import { isElement } from "@/lib/dom-guards";
+import { Theme } from "@/lib/theme/theme";
 
-/**
- * The keys of data a component resolves for the theme while it renders: a themed palette (`darkThemePalette` /
- * `lightThemePalette`), a color token (`colorToken.ytSysColorBaselineReference`, resolved through the color table),
- * a color with a value per theme (`darkTheme` / `lightTheme`)
- */
+/** The data keys holding one value per theme, a pair to a value: a color (`stackColor`, `onFocusColor`), a palette */
+const THEME_PAIRS = [
+  {
+    [Theme.DARK]: "darkTheme",
+    [Theme.LIGHT]: "lightTheme"
+  },
+  {
+    [Theme.DARK]: "darkThemePalette",
+    [Theme.LIGHT]: "lightThemePalette"
+  }
+] as const satisfies Record<Theme, string>[];
+/** A color token, resolved through the color table while the component renders */
+const COLOR_TOKEN_KEY = "ytSysColorBaselineReference";
 const THEMED_KEYS: ReadonlySet<string> = new Set([
-  "darkTheme",
-  "lightTheme",
-  "darkThemePalette",
-  "lightThemePalette",
-  "ytSysColorBaselineReference"
+  ...THEME_PAIRS.flatMap(pair => Object.values(pair)),
+  COLOR_TOKEN_KEY
 ]);
 /**
- * The themed parts of a component's data it draws only under the pointer: a video card's hover and touch tint
- * (`onFocusEffect.onFocusColor.darkTheme`, falling back to `themedPalette`, which also colors its menu button's hover)
+ * How far beyond the viewport, in viewport heights, a component counts as about to be seen: those within render in the
+ * switch, the rest just before they scroll this close
  */
-const HOVER_ONLY_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
-  "yt-lockup-view-model": new Set(["onFocusEffect", "themedPalette"])
-};
-const NO_HOVER_ONLY_KEYS: ReadonlySet<string> = new Set();
+const NEAR_VIEWPORT_HEIGHTS = 1;
+const PERCENT = 100;
 
-/** How much of a component's look depends on the theme it last rendered in */
-enum ThemedPart {
-  NONE,
-  /** Only what it draws under the pointer, unseen until the pointer reaches it */
-  HOVER_TINT,
-  /** Colors it shows now */
-  SHOWN
+/** Whether a themed key sits anywhere in `value`; stops at the first, and copies nothing (a card's data is ~20 KB) */
+function hasThemedPart(value: unknown) {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  for (const [key, child] of Object.entries(value)) {
+    const isThemed = THEMED_KEYS.has(key) || hasThemedPart(child);
+    if (isThemed) {
+      return true;
+    }
+  }
+  return false;
 }
 
-/** The most visible themed part anywhere in `value`; stops at the first shown one, and copies nothing (a lockup's data
- * is ~20 KB) */
-function readThemedPart({ value, hoverOnlyKeys }: { value: unknown; hoverOnlyKeys: ReadonlySet<string> }) {
+/**
+ * `value` with both halves of every theme pair set to `theme`'s value: a component that read the theme once, when it
+ * was created (a playlist's stack), draws its half, now right whichever it holds. Objects on the way to a pair are
+ * copied, the rest shared, and each copy is mapped to its source in `originals`, so a later switch starts from the
+ * server's values
+ */
+function collapseThemePairs({
+  value,
+  theme,
+  originals
+}: {
+  value: unknown;
+  theme: Theme;
+  originals: WeakMap<object, object>;
+}) {
   if (typeof value !== "object" || value === null) {
-    return ThemedPart.NONE;
+    return value;
   }
 
-  let part = ThemedPart.NONE;
-  for (const [key, child] of Object.entries(value)) {
-    if (hoverOnlyKeys.has(key)) {
-      part = Math.max(part, ThemedPart.HOVER_TINT);
-      continue;
-    }
-
-    const childPart = THEMED_KEYS.has(key)
-      ? ThemedPart.SHOWN
-      : readThemedPart({
-          value: child,
-          hoverOnlyKeys
-        });
-    if (childPart === ThemedPart.SHOWN) {
-      return ThemedPart.SHOWN;
-    }
-
-    part = Math.max(part, childPart);
+  const source = originals.get(value) ?? value;
+  let isChanged = source !== value;
+  const entries = Object.entries(source).map(([key, child]) => {
+    const childCopy: unknown = collapseThemePairs({
+      value: child,
+      theme,
+      originals
+    });
+    isChanged ||= childCopy !== child;
+    return [key, childCopy] as const;
+  });
+  const pair = THEME_PAIRS.find(themePair => Object.values(themePair).every(key => key in source));
+  const isUnchanged = !pair && !isChanged;
+  if (isUnchanged) {
+    return value;
   }
-  return part;
+
+  if (Array.isArray(source)) {
+    return entries.map(([, child]) => child);
+  }
+
+  const copy: Record<string, unknown> = Object.fromEntries(entries);
+  if (pair) {
+    const themeValue = copy[pair[theme]];
+    for (const key of Object.values(pair)) {
+      copy[key] = themeValue;
+    }
+  }
+
+  originals.set(copy, source);
+  return copy;
+}
+
+/** Whether `elHost` is on screen or within `NEAR_VIEWPORT_HEIGHTS` of it */
+function isNearViewport(elHost: Element) {
+  const { top, bottom } = elHost.getBoundingClientRect();
+  const margin = innerHeight * NEAR_VIEWPORT_HEIGHTS;
+  return bottom >= -margin && top <= innerHeight + margin;
 }
 
 /**
  * Signal components pick the theme's half of their data only while they render (`html[dark]` is read, not watched),
- * so each whose data has a themed part renders again. One whose only themed part is its hover tint (every video card's)
- * renders again now only if the pointer is on it: a feed holds hundreds, at most a millisecond each, so the rest wait
- * for the pointer to reach them, which renders them before YouTube's own enter handlers draw the tint
+ * and a few only when created, so each whose data has a themed part renders again, its theme pairs collapsed to the
+ * new theme. A feed holds hundreds of such components (every video card's hover tint), so only those on screen or
+ * near it render in the switch; the rest render as they come near, through an IntersectionObserver
  */
 export function createThemedComponents() {
-  let elStaleHoverTints = new WeakSet<Element>();
+  const originals = new WeakMap<object, object>();
+  let theme = Theme.DARK;
 
-  document.addEventListener(
-    "pointerover",
-    event => {
-      for (const target of event.composedPath()) {
-        const isStale = isElement(target) && elStaleHoverTints.has(target);
-        if (!isStale) {
-          continue;
-        }
+  function collapse({ setData, data }: SignalComponentUpdate) {
+    return {
+      setData,
+      data: textHostDataSchema.parse(
+        collapseThemePairs({
+          value: data,
+          theme,
+          originals
+        })
+      )
+    };
+  }
 
-        elStaleHoverTints.delete(target);
-        const update = readSignalComponent(target);
+  const nearViewportObserver = new IntersectionObserver(
+    entries => {
+      const updates: SignalComponentUpdate[] = [];
+      for (const { target, isIntersecting } of entries) {
+        const update = isIntersecting ? readSignalComponent(target) : undefined;
         if (update) {
-          rerenderSignalComponents([update]);
+          nearViewportObserver.unobserve(target);
+          updates.push(collapse(update));
         }
       }
+      rerenderSignalComponents(updates);
     },
-    { capture: true }
+    { rootMargin: `${NEAR_VIEWPORT_HEIGHTS * PERCENT}% 0px` }
   );
 
   return {
-    /** The components showing colors of the old theme, to render again; `elRendered` holds those another step renders */
-    readUpdates(elRendered: ReadonlySet<Element>) {
-      elStaleHoverTints = new WeakSet();
+    /**
+     * The components on screen or near it showing colors of the old theme, to render again in `newTheme`; those further
+     * away are left to the observer. `elRendered` holds those another step renders
+     */
+    readUpdates({ elRendered, newTheme }: { elRendered: ReadonlySet<Element>; newTheme: Theme }) {
+      theme = newTheme;
+      nearViewportObserver.disconnect();
       const updates: SignalComponentUpdate[] = [];
       for (const elHost of document.body.getElementsByTagName("*")) {
         const update = isSignalComponent(elHost) && !elRendered.has(elHost) ? readSignalComponent(elHost) : undefined;
-        if (!update) {
+        const isThemed = update !== undefined && hasThemedPart(update.data);
+        if (!isThemed) {
           continue;
         }
 
-        const part = readThemedPart({
-          value: update.data,
-          hoverOnlyKeys: HOVER_ONLY_KEYS[elHost.localName] ?? NO_HOVER_ONLY_KEYS
-        });
-        const isShownNow = part === ThemedPart.SHOWN || (part === ThemedPart.HOVER_TINT && elHost.matches(":hover"));
-        if (isShownNow) {
-          updates.push(update);
-        } else if (part === ThemedPart.HOVER_TINT) {
-          elStaleHoverTints.add(elHost);
+        if (isNearViewport(elHost)) {
+          updates.push(collapse(update));
+        } else {
+          nearViewportObserver.observe(elHost);
         }
       }
       return updates;
