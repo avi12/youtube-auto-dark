@@ -6,6 +6,7 @@ import { syncCinematics } from "@/features/live-theme/page/components/cinematics
 import { repaintColorPalettes } from "@/features/live-theme/page/components/color-palettes";
 import { rethemeLiveChat } from "@/features/live-theme/page/components/live-chat";
 import { syncMasthead } from "@/features/live-theme/page/components/masthead";
+import { type ThemedComponents } from "@/features/live-theme/page/components/themed-data";
 import { type ContinuationPlaceholders } from "@/features/live-theme/page/section-refetch/continuation-placeholders";
 import { refetchPanelSections } from "@/features/live-theme/page/section-refetch/refetch-panel-sections";
 import { rerenderSignalComponents } from "@/features/live-theme/page/signal-host";
@@ -21,11 +22,13 @@ import { type ThemeChange } from "@/lib/theme/theme-change";
 export function applyTheme({
   change: { theme, isServerTheme, islandTokens },
   colorTable,
+  themedComponents,
   colorPairs,
   placeholders
 }: {
   change: ThemeChange;
   colorTable: ColorTable;
+  themedComponents: ThemedComponents;
   colorPairs: ThemeColorPairs;
   placeholders: ContinuationPlaceholders;
 }) {
@@ -42,12 +45,12 @@ export function applyTheme({
     isServerTheme
   });
   repaintColorPalettes();
-  rerenderSignalComponents(
-    readAttributedStringUpdates({
-      theme,
-      colorPairs
-    }).updates
-  );
+  // Text and themed data render through one path, in one batch
+  const text = readAttributedStringUpdates({
+    theme,
+    colorPairs
+  });
+  rerenderSignalComponents([...text.updates, ...themedComponents.readUpdates(text.elHosts)]);
   // A response that never comes must not hold the switch, so this is not awaited
   refetchPanelSections(placeholders).catch(console.error);
 }
