@@ -4,6 +4,7 @@ import { type ColorTable } from "@/features/live-theme/page/color-table";
 import { syncCachedThemeProperties } from "@/features/live-theme/page/components/cached-theme-properties";
 import { syncCinematics } from "@/features/live-theme/page/components/cinematics";
 import { repaintColorPalettes } from "@/features/live-theme/page/components/color-palettes";
+import { rerenderDecorations } from "@/features/live-theme/page/components/decorations";
 import { rethemeLiveChat } from "@/features/live-theme/page/components/live-chat";
 import { syncMasthead } from "@/features/live-theme/page/components/masthead";
 import { type ThemedComponents } from "@/features/live-theme/page/components/themed-data";
@@ -37,6 +38,7 @@ export function applyTheme({
   syncMasthead(isDark);
   syncCinematics(isDark);
   runThemeActions(isDark);
+  rerenderDecorations();
 
   rethemeLiveChat(tokens);
   // Before any component renders again, so the colors it resolves in JS are the new theme's
