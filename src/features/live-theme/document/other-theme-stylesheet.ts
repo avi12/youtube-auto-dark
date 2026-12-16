@@ -5,9 +5,8 @@ import { readOppositeTheme, type Theme } from "@/lib/theme/theme";
 
 /**
  * Finds and loads YouTube's stylesheet for the theme the server did not render, and records this page's: from the
- * record of a page of the same build, else from a page fetched in that theme now. A theme the server would not render
- * on request (light, while the device shows dark) is recorded as such and fetched on the first switch to it, once the
- * device shows it; its stylesheet then comes in after the switch, and `onLoad` shows it
+ * record of a page of the same build, else from a page fetched in that theme now. Either way it is loaded ahead of a
+ * switch; `onLoad` shows it should a switch come first
  */
 export async function prepareThemeStylesheets({
   serverTheme,
@@ -47,7 +46,7 @@ export async function prepareThemeStylesheets({
     loading = url
       .then(async stylesheetUrl => {
         if (!stylesheetUrl) {
-          // Nothing to load yet: the next switch to the theme fetches again
+          // Not found: the next switch to the theme fetches again
           loading = undefined;
           return;
         }
@@ -66,10 +65,7 @@ export async function prepareThemeStylesheets({
     build,
     stylesheetUrl: served.elLink.href
   });
-  // A record without a URL is a theme the server would not render on request: it waits for a switch to it
-  if (!recorded || recorded.stylesheetUrl) {
-    startLoading(recorded ? Promise.resolve(recorded.stylesheetUrl) : fetchStylesheetUrl());
-  }
+  startLoading(recorded ? Promise.resolve(recorded.stylesheetUrl) : fetchStylesheetUrl());
 
   return {
     /** Shows `theme`'s stylesheet, if loaded; whether the stylesheet applying is `theme`'s own */

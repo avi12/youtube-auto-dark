@@ -10,8 +10,7 @@ export const themeBundleSchema = z.object({
   theme: z.enum(Theme),
   /** The build it belongs to: another build's stylesheet styles other markup */
   build: z.string(),
-  /** Absent when a page asked for the theme came back in the other one: it can be fetched only once the device shows it */
-  stylesheetUrl: z.url().optional()
+  stylesheetUrl: z.url()
 });
 
 export type ThemeBundle = z.infer<typeof themeBundleSchema>;

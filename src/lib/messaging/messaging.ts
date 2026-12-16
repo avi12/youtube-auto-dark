@@ -14,13 +14,16 @@ export enum MessageType {
    * The isolated script records a theme bundle (its page's, or one it fetched) and gets the other theme's, when one of
    * the same build was recorded (extension messaging)
    */
-  EXCHANGE_THEME_BUNDLE = "exchangeThemeBundle"
+  EXCHANGE_THEME_BUNDLE = "exchangeThemeBundle",
+  /** The isolated script has YouTube record the device's theme in its PREF cookie again (page messaging) */
+  RECORD_DEVICE_THEME = "recordDeviceTheme"
 }
 
 interface ProtocolMap {
   [MessageType.APPLY_THEME]: (change: ThemeChange) => void;
   [MessageType.INJECT_PAGE_SCRIPT]: () => void;
   [MessageType.EXCHANGE_THEME_BUNDLE]: (bundle: ThemeBundle) => ThemeBundle | undefined;
+  [MessageType.RECORD_DEVICE_THEME]: () => void;
 }
 
 /**

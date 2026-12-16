@@ -3,6 +3,7 @@ import { createLateTextRepair } from "@/features/live-theme/page/attributed-text
 import { createThemeColorPairs } from "@/features/live-theme/page/attributed-text/theme-colors";
 import { createColorTable } from "@/features/live-theme/page/color-table";
 import { createThemedComponents } from "@/features/live-theme/page/components/themed-data";
+import { recordDeviceTheme } from "@/features/live-theme/page/device-theme";
 import { createContinuationPlaceholders } from "@/features/live-theme/page/section-refetch/continuation-placeholders";
 import { learnPanelColors } from "@/features/live-theme/page/section-refetch/learn-panel-colors";
 import { MessageType, pageMessenger } from "@/lib/messaging/messaging";
@@ -23,6 +24,7 @@ export function startThemeListener() {
     }
   });
 
+  pageMessenger.onMessage(MessageType.RECORD_DEVICE_THEME, recordDeviceTheme);
   pageMessenger.onMessage(MessageType.APPLY_THEME, ({ data }) => {
     const change = themeChangeSchema.parse(data);
     const { theme, isServerTheme } = change;

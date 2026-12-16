@@ -1,27 +1,44 @@
 import { readRenderedTheme } from "@/features/live-theme/document/theme-attributes";
-import { type Theme } from "@/lib/theme/theme";
+import { readPrefCookie, readPrefEntries, withPathPref } from "@/features/live-theme/prefs/pref-cookie";
+import { PrefFlag, writePrefFlag } from "@/features/live-theme/prefs/pref-flags";
+import { MessageType, pageMessenger } from "@/lib/messaging/messaging";
+import { Theme } from "@/lib/theme/theme";
 
 /**
- * The page fetched for a theme's stylesheet URL: YouTube's home, which every visitor gets. It is fetched with the
- * user's own cookies, since the stylesheet's modules follow the visitor's experiments
+ * A page of YouTube no one visits that renders the whole app, so a PREF cookie scoped to its path reaches no other
+ * request. It is fetched with the user's own cookies, since the stylesheet's modules follow the visitor's experiments
  */
-const THEME_PAGE_PATH = "/";
-/**
- * YouTube's own parameter for the theme to render. It wins over the device theme the browser reports
- * (`Sec-CH-Prefers-Color-Scheme`) for dark only, so a page asked for light while the device shows dark comes back dark
- */
-const THEME_PARAMETER = "theme";
+const PROBE_PATH = "/hashtag/youtubeautodarkprobe";
 const HTML_TAG_PATTERN = /<html\b[^>]*>/;
 const ATTRIBUTE_QUOTE = '"';
 
 /**
- * The bundle of a page of YouTube fetched in `theme`, of the same build as the served page: its stylesheet URL, or
- * none when the page came back in the other theme. Undefined when the page or the URL is not found
+ * The page fetched as the server renders it for a device showing `theme`. The server picks the theme from the PREF
+ * cookie alone (no URL parameter or client hint overrides its device flag), so the request carries the user's PREF with
+ * that flag set for `theme`, scoped to the probe's path. Should the response still rewrite the user's own PREF,
+ * YouTube's own `onDeviceThemeChanged` records the device's theme in it again
  */
+async function fetchProbePage(theme: Theme) {
+  const prefCookie = readPrefCookie();
+  const response = await withPathPref({
+    entries: writePrefFlag({
+      entries: readPrefEntries(),
+      flag: PrefFlag.DEVICE_DARK_THEME,
+      isSet: theme === Theme.DARK
+    }),
+    path: PROBE_PATH,
+    request: async () => fetch(PROBE_PATH)
+  });
+  if (readPrefCookie() !== prefCookie) {
+    await pageMessenger.sendMessage(MessageType.RECORD_DEVICE_THEME);
+  }
+
+  return response.text();
+}
+
+/** The bundle of a page of YouTube fetched in `theme`, of the same build as the served page; undefined when not found */
 export async function fetchThemeBundle({ theme, build }: { theme: Theme; build: string }) {
-  const url = new URL(THEME_PAGE_PATH, location.origin);
-  url.searchParams.set(THEME_PARAMETER, theme);
-  const html = await (await fetch(url)).text();
+  const html = await fetchProbePage(theme);
   const [htmlTag] = HTML_TAG_PATTERN.exec(html) ?? [];
   if (!htmlTag) {
     return undefined;
@@ -29,23 +46,18 @@ export async function fetchThemeBundle({ theme, build }: { theme: Theme; build: 
 
   // Only the root tag is parsed, the rest of the page (about a megabyte) is searched as text
   const elHtml = new DOMParser().parseFromString(`${htmlTag}</html>`, "text/html").documentElement;
-  if (readRenderedTheme(elHtml) !== theme) {
-    return {
-      theme,
-      build
-    };
-  }
-
   // The build segment is in the stylesheet's URL alone; its scripts carry builds of their own
   const buildIndex = html.indexOf(`/${build}/`);
-  const urlStart = html.lastIndexOf(ATTRIBUTE_QUOTE, buildIndex) + ATTRIBUTE_QUOTE.length;
   const urlEnd = html.indexOf(ATTRIBUTE_QUOTE, buildIndex);
-  const isFound = buildIndex >= 0 && urlEnd >= 0;
-  return isFound
-    ? {
-        theme,
-        build,
-        stylesheetUrl: new URL(html.slice(urlStart, urlEnd), location.origin).href
-      }
-    : undefined;
+  const isFound = readRenderedTheme(elHtml) === theme && buildIndex >= 0 && urlEnd >= 0;
+  if (!isFound) {
+    return undefined;
+  }
+
+  const urlStart = html.lastIndexOf(ATTRIBUTE_QUOTE, buildIndex) + ATTRIBUTE_QUOTE.length;
+  return {
+    theme,
+    build,
+    stylesheetUrl: new URL(html.slice(urlStart, urlEnd), location.origin).href
+  };
 }
